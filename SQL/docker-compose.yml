@@ -1,0 +1,23 @@
+# NorthBank Stage 1 — local PostgreSQL 16 with the dataset loaded
+#   1) mkdir -p data && tar -xzf northbank_public.tar.gz -C data
+#   2) docker compose up -d        (first start loads the data: ~1–2 minutes)
+#   3) psql postgresql://intern:intern@localhost:5432/northbank
+services:
+  db:
+    image: postgres:16.4
+    environment:
+      POSTGRES_DB: northbank
+      POSTGRES_USER: intern
+      POSTGRES_PASSWORD: intern
+    ports: ["5432:5432"]
+    volumes:
+      - ./data:/data:ro
+      - ./sql/00_schema.sql:/docker-entrypoint-initdb.d/00_schema.sql:ro
+      - ./sql/01_load.sql:/docker-entrypoint-initdb.d/01_load.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    command: >
+      postgres -c shared_buffers=1GB -c work_mem=64MB -c maintenance_work_mem=512MB
+               -c effective_cache_size=3GB -c random_page_cost=1.1
+    shm_size: 1g
+volumes:
+  pgdata:
