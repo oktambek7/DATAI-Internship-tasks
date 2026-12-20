@@ -25,13 +25,13 @@ CREATE TABLE IF NOT EXISTS shipfast.shipments (
 COLUMNS = ["shipment_id", "customer_phone", "carrier_code", "origin_city", "dest_city", "created_at",
            "promised_date", "weight_kg", "cost", "currency", "status", "updated_at"]
 
-UPSERT = f"""
-INSERT INTO shipfast.shipments ({", ".join(COLUMNS)})
-VALUES ({", ".join(["%s"] * len(COLUMNS))})
-ON CONFLICT (shipment_id) DO UPDATE SET
-    {", ".join(f"{c} = EXCLUDED.{c}" for c in COLUMNS[1:])}
-WHERE EXCLUDED.updated_at > shipfast.shipments.updated_at
-"""
+UPSERT = (
+    "INSERT INTO shipfast.shipments (" + ", ".join(COLUMNS) + ") "
+    "VALUES (" + ", ".join(["%s"] * len(COLUMNS)) + ") "
+    "ON CONFLICT (shipment_id) DO UPDATE SET "
+    + ", ".join(c + " = EXCLUDED." + c for c in COLUMNS[1:])
+    + " WHERE EXCLUDED.updated_at > shipfast.shipments.updated_at"
+)
 
 
 def _to_db(value):

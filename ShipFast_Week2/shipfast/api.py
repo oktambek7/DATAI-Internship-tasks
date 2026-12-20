@@ -25,6 +25,21 @@ def _to_date(day) -> dt.date:
     return dt.date.fromisoformat(str(day)[:10])
 
 
+def _retry_after(resp):
+    """Seconds from the Retry-After header, or None if it is missing or not a number."""
+    try:
+        headers = dict(resp.headers)
+    except (TypeError, ValueError, AttributeError):
+        return None
+    for key, value in headers.items():
+        if str(key).lower() == "retry-after":
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
 class ApiClient:
     def __init__(self, base_url, api_key, timeout=2.0, max_retries=4, backoff=0.5, sleep=time.sleep):
         """Keep every argument. Always wait with self.sleep (never time.sleep directly): tests replace it."""
@@ -54,12 +69,7 @@ class ApiClient:
                     return resp.json()
                 if status not in RETRY_STATUSES:
                     raise ApiError(status, f"GET {path} failed")
-                retry_after = resp.headers.get("Retry-After")
-                if retry_after is not None:
-                    try:
-                        wait = float(retry_after)
-                    except ValueError:
-                        wait = None
+                wait = _retry_after(resp)
 
             if attempt == self.max_retries:
                 break
